@@ -5,6 +5,7 @@ window.JO_CONFIG = {
   SHEETS_URL: "https://script.google.com/macros/s/AKfycbzxAbynK-IJnqTZnjvMTBGATtzqUDDBsUL1kxRjUNJGn_zTyS02vBRsnm8DaHUpS7DC/exec",
   GAME_ID: "junkyard-orbit",
   GAME_NAME: "Junkyard Orbit",
+  BOARD: "fun", // the shared Fun Games scoreboard
   // Fun games are saved apart from the skill-based games (their own "Fun Scores" tab).
   CATEGORY: "Entertainment",
   // Length of the game in seconds (after the short practice). The last BEAT_THE_CLOCK seconds are faster.

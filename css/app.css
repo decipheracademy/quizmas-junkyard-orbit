@@ -108,7 +108,7 @@ h1, h2, h3 { font-family: var(--display); font-weight: 800; margin: 0; line-heig
 body.touch .on-keys, body:not(.touch) .on-touch { display: none; }
 
 /* ---------- entry ---------- */
-.entry-panel { width: min(400px, 100%); padding: 22px 26px 26px; display: grid; gap: 8px; max-height: 100%; overflow-y: auto; border: 3px solid var(--sky); }
+.entry-panel { width: min(520px, 100%); padding: 22px 26px 26px; display: grid; gap: 8px; max-height: 100%; overflow-y: auto; border: 3px solid var(--sky); }
 .badge-top { margin: 0 0 6px; text-align: center; font: 800 .74rem var(--body); letter-spacing: .2em; color: var(--blue); border-bottom: 2px dashed #b9daf3; padding-bottom: 10px; }
 .entry-panel h2 { font-size: 2rem; text-align: center; }
 .entry-panel .muted { text-align: center; margin-bottom: 8px; }
@@ -219,3 +219,15 @@ body:not(.touch) .fling-btn { width: 84px; height: 84px; font-size: .9rem; }
 @media (prefers-reduced-motion: reduce) {
   .orbit .ring, .tap-dot, .mini-tug, .mini-junk, .mini-portal, .thumb::after, .fling-btn.ready { animation: none; }
 }
+
+/* Scoreboard button and class picker */
+.btn-sky { background: linear-gradient(180deg, #7fd8ff, var(--sky)); color: var(--deep); box-shadow: 0 5px 0 #1d8fc4; }
+.grade-picker { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
+.grade-group-name { display: block; font-size: .72rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; opacity: .75; margin-bottom: 4px; }
+.grade-row { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+.grade-group:not(:first-child) .grade-row { grid-template-columns: repeat(3, 1fr); }
+.grade-btn { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 8px 2px; border-radius: 12px; cursor: pointer; border: 2px solid rgba(127,160,200,.45); background: rgba(127,160,200,.12); color: inherit; font: inherit; line-height: 1.1; }
+.grade-btn b { font-size: .86rem; font-weight: 800; white-space: nowrap; }
+.grade-btn small { font-size: .66rem; opacity: .75; }
+.grade-btn.sel { border-color: var(--gold); background: var(--gold); color: #3b2500; }
+@media (max-width: 460px) { .grade-row { grid-template-columns: repeat(3, 1fr); } }

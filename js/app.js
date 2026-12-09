@@ -3,6 +3,8 @@ import * as audio from "./audio.js";
 import { createWorld, drawJunkIcon } from "./game.js";
 import { attemptsSoFar, registerAttempt, saveResult, flush, normaliseId } from "./storage.js";
 import { burst, confetti } from "./fx.js";
+import { renderGradePicker, bandOf, gradeById } from "./grades.js";
+import { openScoreboard } from "./scoreboard.js";
 
 const CFG = window.JO_CONFIG;
 const PARAMS = new URLSearchParams(location.search);
@@ -158,18 +160,14 @@ function showIntro() {
 // ---------------------------------------------------------------- entry
 function setupEntry() {
   const form = $("entryForm"), err = $("entryError");
-  $("quizmasId").addEventListener("input", () => {
-    const n = attemptsSoFar(normaliseId($("quizmasId").value));
-    $("attemptNote").textContent = n > 0 ? `Welcome back! This will be flight #${n + 1}. Your best score counts.` : "";
-  });
+  renderGradePicker($("gradePicker"), null, (gr) => { A.grade = gr; err.textContent = ""; sfx.pop(); });
   form.addEventListener("submit", (e) => {
     e.preventDefault();
     const name = $("playerName").value.trim().replace(/\s+/g, " ");
-    const id = normaliseId($("quizmasId").value);
     if (name.length < 2) { err.textContent = "Please enter your name."; $("playerName").focus(); sfx.wrong(); return; }
-    if (!/^[A-Z0-9-]{3,20}$/.test(id)) { err.textContent = "Please enter your Quizmas ID (letters, numbers and dashes)."; $("quizmasId").focus(); sfx.wrong(); return; }
+    if (!A.grade) { err.textContent = "Please choose your class."; sfx.wrong(); return; }
     err.textContent = "";
-    A.player = { name, id };
+    A.player = { name, id: normaliseId(`${name}|${A.grade.id}`) };
     sfx.pop();
     document.activeElement?.blur?.();
     startGame(true);
@@ -300,7 +298,9 @@ async function finishGame() {
   A.result = {
     timestamp: new Date().toISOString(),
     name: A.player.name,
-    quizmasId: A.player.id,
+    grade: A.grade.label,
+    gradeNumber: A.grade.n,
+    band: bandOf(A.grade).name,
     game: CFG.GAME_ID,
     gameName: CFG.GAME_NAME,
     category: CFG.CATEGORY,
@@ -354,7 +354,7 @@ async function showResults(r, base) {
   $("saveStatus").textContent = "Saving your score…";
   const status = await saveResult(r);
   $("saveStatus").classList.toggle("ok", status === "sent");
-  $("saveStatus").textContent = status === "sent" ? "✓ Score saved to the Quizmas fun leaderboard." : status === "queued" ? "✓ Score saved on this device. It will be sent to Quizmas automatically." : "✓ Saved on this device. It will upload when you're back online.";
+  $("saveStatus").textContent = status === "sent" ? "✓ Score saved! Tap 🏆 Scoreboard to see your position." : status === "queued" ? "✓ Score saved on this device. It will be sent to Quizmas automatically." : "✓ Saved on this device. It will upload when you're back online.";
 }
 
 function backLink() {
@@ -460,6 +460,7 @@ function boot() {
   $("resumeBtn").addEventListener("click", togglePause);
   $("restartBtn").addEventListener("click", () => { togglePause(); sfx.pop(); A.ended = false; countdown(); });
   $("againBtn").addEventListener("click", () => { sfx.pop(); startGame(false); });
+  $("boardBtn").addEventListener("click", () => { sfx.pop(); openScoreboard({ name: A.player && A.player.name, grade: A.grade, game: CFG.GAME_ID }); });
   $("backBtn").addEventListener("click", () => {
     const b = backLink();
     if (b?.url) location.href = b.url + (b.url.includes("?") ? "&" : "?") + "from=fun";
@@ -478,6 +479,7 @@ function boot() {
   if (PARAMS.get("skip") === "1") {
     $("loader").classList.remove("active");
     current = "entry";
+    A.grade = gradeById(PARAMS.get("class") || "J1");
     A.player = { name: "Test Player", id: "TEST-1" };
     startGame(PARAMS.get("practice") === "1");
     return;

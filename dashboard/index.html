@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>Quizmas Fun Games Dashboard</title>
+<title>Quizmas Scores Dashboard</title>
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
 <style>
 @font-face { font-family: "Baloo 2"; src: url(../fonts/baloo-2-latin-800-normal.woff2) format("woff2"); font-weight: 800; }
@@ -59,12 +59,26 @@ td.num { text-align: right; font-variant-numeric: tabular-nums; }
 .views button[aria-selected="true"] { background: var(--navy); color: #fff; }
 .views button.fun[aria-selected="true"] { background: #c8102e; }
 .pill.best { background: #fde3e7; color: #a3162a; }
+.switches { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 12px; margin-bottom: 18px; }
+.sw-card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; display: grid; gap: 10px; }
+.sw-card h3 { margin: 0; font: 800 1.15rem "Baloo 2", sans-serif; color: var(--navy); display: flex; align-items: center; gap: 8px; justify-content: space-between; }
+.sw-card h3 a { font: 700 .8rem Nunito, sans-serif; color: var(--navy); }
+.sw-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-weight: 700; font-size: .92rem; }
+.sw-row small { display: block; color: var(--muted); font-weight: 700; font-size: .78rem; }
+.tog { position: relative; flex: none; width: 52px; height: 30px; border-radius: 999px; border: 0; background: #c7d3e0; cursor: pointer; transition: background .2s; }
+.tog::after { content: ""; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.25); transition: transform .2s; }
+.tog[aria-checked="true"] { background: var(--good); }
+.tog[aria-checked="true"]::after { transform: translateX(22px); }
+.tog:disabled { opacity: .5; cursor: wait; }
+.sec-title { font: 800 1.2rem "Baloo 2", sans-serif; color: var(--navy); margin: 4px 0 10px; }
+.sec-note { color: var(--muted); font-weight: 700; font-size: .85rem; margin: -6px 0 12px; }
+@media (max-width: 560px) { .tiles { grid-template-columns: repeat(2, 1fr); gap: 8px; } .tile { padding: 10px 12px; } .tile b { font-size: 1.6rem; } .views { display: flex; } .views button { flex: 1; padding: 9px 10px; } .tools .right { margin-left: 0; } }
 </style>
 </head>
 <body>
 <header>
   <div class="wrap">
-    <div><p>Quizmas Season 3 · Fun Zone</p><h1>Fun Games Dashboard</h1></div>
+    <div><p>Quizmas Season 3 · Game Hub</p><h1>Scores Dashboard</h1></div>
     <div class="spacer"></div>
     <button class="btn ghost" id="refreshBtn" hidden>Refresh</button>
     <button class="btn ghost" id="logoutBtn" hidden>Sign out</button>
@@ -81,20 +95,31 @@ td.num { text-align: right; font-variant-numeric: tabular-nums; }
 
   <section id="dash" hidden>
     <div class="note" id="localNote" hidden>The score sheet isn't connected yet, so this shows only the results saved on this device. Add the Google Sheet link in js/config.js to see everyone's scores.</div>
-    <div class="views" role="tablist" aria-label="Which games" hidden>
-      <button role="tab" id="viewSkill" aria-selected="false">Skill games</button>
-      <button role="tab" id="viewFun" class="fun" aria-selected="true">Fun games</button>
+
+    <h2 class="sec-title">Scoreboards</h2>
+    <p class="sec-note">Students see these boards in the games (🏆 Scoreboard). Totals stay on "Results coming soon…" until you reveal them. <a href="../scoreboard/" target="_blank" rel="noopener" id="projLink">Open this game's projector view ↗</a></p>
+    <div class="note" id="oldScript" hidden>These switches need the new score sheet script (version 3). Paste the new Code.gs into Apps Script and deploy a new version.</div>
+    <div class="switches" id="switches"></div>
+
+    <h2 class="sec-title">All scores</h2>
+    <div class="views" role="tablist" aria-label="Which games">
+      <button role="tab" id="viewSkill" aria-selected="true">Skill games</button>
+      <button role="tab" id="viewFun" class="fun" aria-selected="false">Fun games</button>
     </div>
     <div class="tiles">
       <div class="tile"><span>Students played</span><b id="tPlayers">0</b></div>
-      <div class="tile"><span id="lAvg">Average official score</span><b id="tAvg">0</b></div>
-      <div class="tile"><span id="lTop">Highest official score</span><b id="tTop">0</b></div>
-      <div class="tile"><span id="lRows">Games recorded (incl. practice)</span><b id="tRows">0</b></div>
+      <div class="tile"><span>Average latest score</span><b id="tAvg">0</b></div>
+      <div class="tile"><span>Highest latest score</span><b id="tTop">0</b></div>
+      <div class="tile"><span>Rounds recorded</span><b id="tRows">0</b></div>
     </div>
     <div class="tools">
-      <input id="search" placeholder="Search name or Quizmas ID…" aria-label="Search name or Quizmas ID">
+      <input id="search" placeholder="Search name…" aria-label="Search name">
       <select id="gameFilter" aria-label="Filter by game"><option value="">All games</option></select>
-      <select id="typeFilter" aria-label="Which scores to show"></select>
+      <select id="classFilter" aria-label="Filter by class"><option value="">All classes</option></select>
+      <select id="typeFilter" aria-label="Which scores to show">
+        <option value="latest">Latest score per student</option>
+        <option value="">Every round</option>
+      </select>
       <div class="right">
         <button class="btn" id="csvBtn">Export CSV</button>
         <button class="btn" id="xlsxBtn">Export Excel</button>
@@ -111,22 +136,24 @@ const CFG = window.DR_CONFIG;
 const $ = (id) => document.getElementById(id);
 // Fun games are kept apart from the skill-based games.
 const FUN_GAMES = ["chain-reaction", "junkyard-orbit"];
-const SKILL_HEADERS = ["Date & time", "Name", "Quizmas ID", "Game", "Official?", "Attempt", "Score", "Max", "Level", "Breakdown", "Progress", "Time (sec)", "Device", "Strength", "To improve", "Game key", "Details"];
-const FUN_HEADERS = ["Date & time", "Name", "Quizmas ID", "Game", "Play #", "Score", "Max", "Achievement", "Breakdown", "Highlights", "Time (sec)", "Device", "Track", "Game key", "Details"];
+const SKILL_HEADERS = ["Date & time", "Name", "Class", "Game", "Official?", "Attempt", "Score", "Max", "Level", "Breakdown", "Progress", "Time (sec)", "Device", "Strength", "To improve", "Game key", "Details"];
+const FUN_HEADERS = ["Date & time", "Name", "Class", "Game", "Play #", "Score", "Max", "Achievement", "Breakdown", "Highlights", "Time (sec)", "Device", "Track", "Game key", "Details"];
+const BOARDS = [
+  ["graphics", "Graphic Design", "Design Rescue + Pixel Panic"],
+  ["video", "Video Editing", "Timeline Rescue + Sound Sync"],
+  ["coding", "Coding", "Code Quest + Bug Busters"],
+  ["fun", "Fun Games", "Chain Reaction + Junkyard Orbit"],
+];
 const VIEWS = {
-  skill: {
-    cols: ["Date & time", "Name", "Quizmas ID", "Game", "Official?", "Score", "Level", "Breakdown", "Progress", "Time (sec)", "Device"],
-    filters: [["Official", "Official scores only"], ["", "Official + practice"], ["Practice", "Practice only"]],
-    labels: ["Average official score", "Highest official score", "Games recorded (incl. practice)"],
-  },
-  fun: {
-    cols: ["Date & time", "Name", "Quizmas ID", "Game", "Play #", "Score", "Achievement", "Breakdown", "Highlights", "Time (sec)", "Device", "Track"],
-    filters: [["best", "Best score per student"], ["", "Every play"]],
-    labels: ["Average best score", "Highest score", "Plays recorded"],
-  },
+  skill: { cols: ["Date & time", "Name", "Class", "Level band", "Game", "Round", "Score", "Level", "Breakdown", "Progress", "Time (sec)", "Device"] },
+  fun: { cols: ["Date & time", "Name", "Class", "Level band", "Game", "Round", "Score", "Achievement", "Breakdown", "Highlights", "Time (sec)", "Device"] },
 };
+const CLASS_ORDER = ["Basic 1", "Basic 2", "Basic 3", "Basic 4", "Basic 5", "Basic 6", "JSS 1", "JSS 2", "JSS 3", "SS 1", "SS 2", "SS 3"];
+const BAND_OF = (cls) => { const i = CLASS_ORDER.indexOf(cls); return i < 0 ? "–" : ["Starter", "Explorer", "Designer", "Pro"][Math.floor(i / 3)]; };
 let data = { skill: { headers: SKILL_HEADERS, rows: [] }, fun: { headers: FUN_HEADERS, rows: [] } };
-let view = "fun", sortCol = "Score", sortDir = -1, keyCache = "";
+let settings = null;
+let view = String(CFG.CATEGORY || "").toLowerCase() === "entertainment" ? "fun" : "skill";
+let sortCol = "Score", sortDir = -1, keyCache = "";
 
 const isFunRecord = (r) => String(r.category || "").toLowerCase() === "entertainment" || FUN_GAMES.includes(r.game);
 function fromLocal() {
@@ -138,55 +165,70 @@ function fromLocal() {
       if (/_queue/.test(key)) q = q.concat(JSON.parse(localStorage.getItem(key) || "[]"));
     }
   } catch { q = []; }
-  const bd = (r) => r.breakdown || (r.spotScore !== undefined ? `Spot ${r.spotScore}/30 · Layout ${r.layoutScore}/40 · Final touch ${r.finalTouchScore}/30` : "");
-  const pr = (r) => r.progress || (r.problemsFound !== undefined ? `${r.problemsFound} problems found · ${r.corrections} corrections` : "");
-  data.skill.rows = q.filter((r) => !isFunRecord(r)).map((r) => [r.timestamp, r.name, r.quizmasId, r.gameName, r.official ? "Official" : "Practice", r.attempt, r.score, r.maxScore, r.level, bd(r), pr(r), r.totalSeconds, r.device, r.strength, r.improve, r.game, ""]);
-  data.fun.rows = q.filter(isFunRecord).map((r) => [r.timestamp, r.name, r.quizmasId, r.gameName, r.attempt, r.score, r.maxScore, r.level, r.breakdown, r.progress, r.totalSeconds, r.device, r.track || "", r.game, ""]);
+  const det = (r) => JSON.stringify({ grade: r.grade, gradeNumber: r.gradeNumber, band: r.band });
+  data.skill = { headers: SKILL_HEADERS, rows: [] };
+  data.fun = { headers: FUN_HEADERS, rows: [] };
+  data.skill.rows = q.filter((r) => !isFunRecord(r)).map((r) => [r.timestamp, r.name, r.grade || "", r.gameName, "", r.attempt, r.score, r.maxScore, r.level, r.breakdown || "", r.progress || "", r.totalSeconds, r.device, r.strength, r.improve, r.game, det(r)]);
+  data.fun.rows = q.filter(isFunRecord).map((r) => [r.timestamp, r.name, r.grade || "", r.gameName, r.attempt, r.score, r.maxScore, r.level, r.breakdown, r.progress, r.totalSeconds, r.device, r.track || "", r.game, det(r)]);
+}
+
+// Every row gets a clear Class, Level band and Round, whatever version of the sheet it came from.
+function tidy(set, roundCol) {
+  const h = set.headers;
+  const iD = h.indexOf("Details"), iC = h.indexOf("Class"), iR = h.indexOf(roundCol), iB = h.indexOf("Breakdown");
+  set.headers = [...h, "Level band", "Round"];
+  set.rows = set.rows.map((r) => {
+    let d = {};
+    try { d = JSON.parse(r[iD] || "{}"); } catch { d = {}; }
+    let cls = d.grade || (iC >= 0 && CLASS_ORDER.includes(String(r[iC])) ? String(r[iC]) : "");
+    if (!cls) { const m = String(r[iB] || "").match(/^((?:Basic|JSS|SS) \d)/); if (m) cls = m[1]; }
+    const out = [...r];
+    if (iC >= 0) out[iC] = cls || "–";
+    return [...out, d.band || BAND_OF(cls), iR >= 0 ? r[iR] : ""];
+  });
+  if (iC < 0) { set.headers.push("Class"); set.rows = set.rows.map((r) => [...r, "–"]); }
 }
 
 async function load(key) {
   if (!CFG.SHEETS_URL) {
     $("localNote").hidden = false;
     fromLocal();
-    return true;
-  }
-  const res = await fetch(`${CFG.SHEETS_URL}?key=${encodeURIComponent(key)}&t=${Date.now()}`);
-  const d = await res.json();
-  if (!d.ok) throw new Error(d.error || "Could not load scores");
-  if (d.fun) {
-    data.skill = { headers: d.headers, rows: d.rows };
-    data.fun = d.fun;
   } else {
-    // Older score sheet script (before the "Fun Scores" tab): fun games arrive in the main tab.
-    const k = d.headers.indexOf("Game key");
-    const h = (n) => d.headers.indexOf(n);
-    data.skill = { headers: d.headers, rows: d.rows.filter((r) => !FUN_GAMES.includes(r[k])) };
-    data.fun = { headers: FUN_HEADERS, rows: d.rows.filter((r) => FUN_GAMES.includes(r[k])).map((r) => [r[h("Date & time")], r[h("Name")], r[h("Quizmas ID")], r[h("Game")], r[h("Attempt")], r[h("Score")], r[h("Max")], r[h("Level")], r[h("Breakdown")], r[h("Progress")], r[h("Time (sec)")], r[h("Device")], "", r[k], r[h("Details")]]) };
+    const res = await fetch(`${CFG.SHEETS_URL}?key=${encodeURIComponent(key)}&t=${Date.now()}`);
+    const d = await res.json();
+    if (!d.ok) throw new Error(d.error || "Could not load scores");
+    const fix = (hs) => hs.map((x) => (x === "Quizmas ID" ? "Class" : x));
+    if (d.fun) {
+      data.skill = { headers: fix(d.headers), rows: d.rows };
+      data.fun = { headers: fix(d.fun.headers), rows: d.fun.rows };
+    } else {
+      const k = d.headers.indexOf("Game key");
+      data.skill = { headers: fix(d.headers), rows: d.rows.filter((r) => !FUN_GAMES.includes(r[k])) };
+      data.fun = { headers: fix(d.headers), rows: d.rows.filter((r) => FUN_GAMES.includes(r[k])) };
+    }
+    settings = d.settings || null;
   }
+  tidy(data.skill, "Attempt");
+  tidy(data.fun, data.fun.headers.includes("Play #") ? "Play #" : "Attempt");
   return true;
 }
 
 const H = () => data[view].headers;
 const idx = (name) => H().indexOf(name);
 const num = (v) => Number(v) || 0;
-function bestPerStudent(rows) {
-  // one row per student per game: their highest score (earliest if tied)
-  const best = new Map();
-  for (const r of rows) {
-    const key = String(r[idx("Quizmas ID")]).toUpperCase() + "|" + r[idx("Game")];
-    const cur = best.get(key);
-    if (!cur || num(r[idx("Score")]) > num(cur[idx("Score")])) best.set(key, r);
-  }
-  return [...best.values()];
+const who = (r) => String(r[idx("Name")]).trim().replace(/\s+/g, " ").toUpperCase() + "|" + String(r[idx("Class")]).toUpperCase();
+function latestPerStudent(rows) {
+  // one row per student (name + class) per game: the round that arrived last
+  const last = new Map();
+  for (const r of rows) last.set(who(r) + "#" + r[idx("Game")], r);
+  return [...last.values()];
 }
 function filtered() {
   const q = $("search").value.trim().toLowerCase();
-  const g = $("gameFilter").value, t = $("typeFilter").value;
-  let rows = data[view].rows.filter((r) => (!q || String(r[idx("Name")]).toLowerCase().includes(q) || String(r[idx("Quizmas ID")]).toLowerCase().includes(q))
-    && (!g || r[idx("Game")] === g));
-  if (view === "skill") rows = rows.filter((r) => !t || r[idx("Official?")] === t);
-  else if (t === "best") rows = bestPerStudent(rows);
-  return rows;
+  const g = $("gameFilter").value, t = $("typeFilter").value, c = $("classFilter").value;
+  let rows = data[view].rows;
+  if (t === "latest") rows = latestPerStudent(rows);
+  return rows.filter((r) => (!q || String(r[idx("Name")]).toLowerCase().includes(q)) && (!g || r[idx("Game")] === g) && (!c || r[idx("Class")] === c));
 }
 function fmtDate(v) {
   const d = new Date(v);
@@ -197,22 +239,51 @@ function setView(v) {
   view = v;
   $("viewSkill").setAttribute("aria-selected", v === "skill");
   $("viewFun").setAttribute("aria-selected", v === "fun");
-  const V = VIEWS[v];
-  $("typeFilter").innerHTML = V.filters.map(([val, label]) => `<option value="${val}">${label}</option>`).join("");
-  [$("lAvg").textContent, $("lTop").textContent, $("lRows").textContent] = V.labels;
   $("gameFilter").value = "";
   sortCol = "Score"; sortDir = -1;
   render();
 }
+
+// ---------------------------------------------------------------- scoreboard switches
+function renderSwitches() {
+  $("oldScript").hidden = !!settings || !CFG.SHEETS_URL;
+  const S = settings || {};
+  $("switches").innerHTML = BOARDS.map(([k, name, games]) => `
+    <div class="sw-card">
+      <h3>${name}</h3>
+      <div class="sw-row"><span>Scoreboard<small>${games}</small></span>
+        <button class="tog" role="switch" data-name="show_${k}" aria-checked="${S["show_" + k] !== false}" aria-label="${name} scoreboard shown" ${settings ? "" : "disabled"}></button></div>
+      <div class="sw-row"><span>${name} Total<small>${S["total_" + k] ? "Revealed to students" : "Shows “Results coming soon…”"}</small></span>
+        <button class="tog" role="switch" data-name="total_${k}" aria-checked="${!!S["total_" + k]}" aria-label="Reveal ${name} Total" ${settings ? "" : "disabled"}></button></div>
+    </div>`).join("");
+  $("switches").querySelectorAll(".tog").forEach((b) => b.addEventListener("click", () => flip(b)));
+}
+async function flip(b) {
+  const name = b.dataset.name, on = b.getAttribute("aria-checked") !== "true";
+  b.disabled = true;
+  try {
+    const res = await fetch(`${CFG.SHEETS_URL}?key=${encodeURIComponent(keyCache)}&action=set&name=${name}&value=${on ? 1 : 0}&t=${Date.now()}`);
+    const d = await res.json();
+    if (!d.ok) throw new Error(d.error);
+    settings = d.settings;
+  } catch { alertLine("Couldn't change that switch. Check the internet connection and try again."); }
+  renderSwitches();
+}
+function alertLine(t) { $("updated").textContent = t; }
+
 function render() {
+  renderSwitches();
   const all = data[view].rows;
   const V = VIEWS[view];
   const games = [...new Set(all.map((r) => r[idx("Game")]))].filter(Boolean);
   const gf = $("gameFilter"), cur = gf.value;
   gf.innerHTML = `<option value="">All games</option>` + games.map((g) => `<option${g === cur ? " selected" : ""}>${esc(g)}</option>`).join("");
-  const counted = view === "skill" ? all.filter((r) => r[idx("Official?")] === "Official") : bestPerStudent(all);
-  const scores = counted.map((r) => num(r[idx("Score")]));
-  $("tPlayers").textContent = new Set(all.map((r) => String(r[idx("Quizmas ID")]).toUpperCase())).size;
+  const cf = $("classFilter"), cc = cf.value;
+  const present = new Set(all.map((r) => r[idx("Class")]));
+  cf.innerHTML = `<option value="">All classes</option>` + CLASS_ORDER.filter((x) => present.has(x)).map((x) => `<option${x === cc ? " selected" : ""}>${x}</option>`).join("") + (present.has("–") ? `<option value="–"${cc === "–" ? " selected" : ""}>No class (older rows)</option>` : "");
+  const latest = latestPerStudent(all);
+  const scores = latest.map((r) => num(r[idx("Score")]));
+  $("tPlayers").textContent = new Set(all.map(who)).size;
   $("tAvg").textContent = scores.length ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length) : 0;
   $("tTop").textContent = scores.length ? Math.max(...scores) : 0;
   $("tRows").textContent = all.length;
@@ -221,11 +292,10 @@ function render() {
     const x = a[idx(sortCol)], y = b[idx(sortCol)];
     return (typeof x === "number" && typeof y === "number" ? x - y : String(x).localeCompare(String(y))) * sortDir;
   });
-  const COLS = V.cols;
+  const COLS = V.cols.filter((c) => idx(c) >= 0);
   $("tbl").tHead.innerHTML = "<tr>" + COLS.map((c) => `<th scope="col" ${c === sortCol ? `aria-sort="${sortDir > 0 ? "ascending" : "descending"}"` : ""} data-c="${c}">${c}</th>`).join("") + "</tr>";
   $("tbl").tBodies[0].innerHTML = rows.length ? rows.map((r) => "<tr>" + COLS.map((c) => {
     const v = r[idx(c)];
-    if (c === "Official?") return `<td><span class="pill ${String(v).toLowerCase()}">${esc(v)}</span></td>`;
     if (c === "Date & time") return `<td>${fmtDate(v)}</td>`;
     if (c === "Breakdown" || c === "Highlights") return `<td class="wrap">${esc(v)}</td>`;
     const isNum = typeof v === "number";
@@ -233,31 +303,36 @@ function render() {
   }).join("") + "</tr>").join("") : `<tr><td class="empty" colspan="${COLS.length}">No scores match yet.</td></tr>`;
   $("tbl").tHead.querySelectorAll("th").forEach((th) => th.addEventListener("click", () => {
     const c = th.dataset.c;
-    sortDir = c === sortCol ? -sortDir : (c === "Name" || c === "Game" ? 1 : -1);
+    sortDir = c === sortCol ? -sortDir : (c === "Name" || c === "Game" || c === "Class" ? 1 : -1);
     sortCol = c;
     render();
   }));
   $("updated").textContent = `Showing ${rows.length} of ${all.length} · updated ${new Date().toLocaleTimeString("en-GB")}`;
 }
 
-function exportRows() { return [H(), ...filtered()]; }
+// Exports leave out the staff-only "Official?" column and the raw details.
+function exportRows() {
+  const cols = H().filter((c) => !["Official?", "Details", "Attempt", "Play #", "Game key"].includes(c));
+  return [cols, ...filtered().map((r) => cols.map((c) => r[idx(c)]))];
+}
 function stamp() { return new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-"); }
 const fileName = () => `quizmas-${view === "fun" ? "fun-" : ""}scores-${stamp()}`;
 $("csvBtn").addEventListener("click", () => {
   const csv = exportRows().map((r) => r.map((v) => `"${String(v ?? "").replace(/"/g, '""')}"`).join(",")).join("\r\n");
   const a = document.createElement("a");
-  a.href = URL.createObjectURL(new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8" }));
+  a.href = URL.createObjectURL(new Blob(["﻿" + csv], { type: "text/csv;charset=utf-8" }));
   a.download = `${fileName()}.csv`;
   a.click();
 });
 $("xlsxBtn").addEventListener("click", () => {
-  const ws = XLSX.utils.aoa_to_sheet(exportRows());
-  ws["!cols"] = H().map((h) => ({ wch: Math.max(10, h.length + 2) }));
+  const rows = exportRows();
+  const ws = XLSX.utils.aoa_to_sheet(rows);
+  ws["!cols"] = rows[0].map((h) => ({ wch: Math.max(10, h.length + 2) }));
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, view === "fun" ? "Fun Scores" : "Scores");
   XLSX.writeFile(wb, `${fileName()}.xlsx`);
 });
-["search", "gameFilter", "typeFilter"].forEach((id) => $(id).addEventListener("input", render));
+["search", "gameFilter", "typeFilter", "classFilter"].forEach((id) => $(id).addEventListener("input", render));
 $("viewSkill").addEventListener("click", () => setView("skill"));
 $("viewFun").addEventListener("click", () => setView("fun"));
 
@@ -270,7 +345,7 @@ async function open(key) {
     $("login").hidden = true;
     $("dash").hidden = false;
     $("refreshBtn").hidden = $("logoutBtn").hidden = false;
-    if (!$("typeFilter").options.length) setView(view); else render();
+    setView(view);
   } catch (e) {
     $("loginErr").textContent = e.message === "Wrong password" ? "That password isn't right." : "Couldn't reach the score sheet. Check the internet connection.";
   }

@@ -62,11 +62,11 @@
   <form class="panel entry-panel" id="entryForm" novalidate>
     <p class="badge-top">🚀 PILOT LICENCE</p>
     <h2>Who's flying?</h2>
-    <p class="muted">Your score goes on the Quizmas fun leaderboard.</p>
+    <p class="muted">Type your name and pick your class. Your latest score goes on the fun scoreboard.</p>
     <label for="playerName">Your name</label>
     <input id="playerName" name="playerName" autocomplete="name" maxlength="40" placeholder="e.g. Ada Okafor" required>
-    <label for="quizmasId">Quizmas ID</label>
-    <input id="quizmasId" name="quizmasId" autocomplete="off" maxlength="20" placeholder="e.g. QZ-1024" required>
+    <label id="gradeLabel">Your class</label>
+    <div class="grade-picker" id="gradePicker" role="group" aria-labelledby="gradeLabel"></div>
     <p class="form-error" id="entryError" role="alert"></p>
     <p class="attempt-note" id="attemptNote"></p>
     <button class="btn btn-gold" type="submit">Ready for launch</button>
@@ -129,6 +129,7 @@
       <p class="save-status" id="saveStatus"></p>
       <div class="results-actions">
         <button class="btn btn-gold" id="againBtn">Play again</button>
+        <button class="btn btn-sky" id="boardBtn">🏆 Scoreboard</button>
         <button class="btn btn-ghost" id="backBtn" hidden>Back to my track</button>
       </div>
     </div>
